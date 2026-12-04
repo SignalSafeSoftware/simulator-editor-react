@@ -9,6 +9,7 @@ permissions:
   contents: read
 jobs:
   example:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     defaults:
       run:
