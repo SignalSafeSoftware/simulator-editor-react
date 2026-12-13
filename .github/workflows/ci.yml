@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
+  package-checks:
     timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
@@ -16,6 +16,10 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Audit all locked root and example dependencies
+        run: |
+          npm audit --package-lock-only --ignore-scripts
+          npm audit --package-lock-only --ignore-scripts --prefix docs/examples/editor
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
@@ -65,9 +69,9 @@ jobs:
   sonar:
     timeout-minutes: 30
     name: SonarCloud coverage analysis
-    needs: verify
+    needs: package-checks
     if: >-
-      github.ref_type != 'tag' &&
+      !cancelled() && github.ref_type != 'tag' &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
@@ -76,6 +80,10 @@ jobs:
     env:
       SONAR_TOKEN: ${{ secrets.PACKAGES_SONAR_TOKEN }}
     steps:
+      - name: Require successful package and dependency verification
+        env:
+          PACKAGE_RESULT: ${{ needs.package-checks.result }}
+        run: test "$PACKAGE_RESULT" = success
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -97,3 +105,22 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         with:
           args: -Dsonar.qualitygate.wait=true
+
+  verify:
+    needs: [package-checks, sonar]
+    if: ${{ !cancelled() }}
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require package checks and eligible Sonar analysis
+        env:
+          PACKAGE_RESULT: ${{ needs.package-checks.result }}
+          SONAR_RESULT: ${{ needs.sonar.result }}
+          ANALYSIS_ELIGIBLE: ${{ github.ref_type != 'tag' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        run: |
+          test "$PACKAGE_RESULT" = success
+          if [ "$ANALYSIS_ELIGIBLE" = true ]; then
+            test "$SONAR_RESULT" = success
+          else
+            test "$SONAR_RESULT" = skipped
+          fi
