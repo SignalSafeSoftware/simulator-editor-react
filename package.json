@@ -203,7 +203,7 @@
     "@types/node": "^26.6.6",
     "@testing-library/react": "^16.0.0",
     "@testing-library/jest-dom": "^8.0.0",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.2.0",
     "typescript": "7.0.2",
     "vitest": "5.1.1",
     "@vitest/coverage-v8": "5.1.1",
