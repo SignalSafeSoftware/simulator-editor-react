@@ -132,27 +132,55 @@ jobs:
         env:
           SONAR_PR: ${{ github.event.pull_request.number }}
           SONAR_BRANCH: ${{ github.ref_name }}
+          SONAR_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SONAR_READ_TOKEN: ${{ secrets.SONAR_READ_TOKEN }}
         run: |
           python3 - <<'PY'
           import json
           import os
           from pathlib import Path
           import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
           sys.path.insert(0, '.codex/skills/sonar-code-audit/scripts')
-          from verify_sonar import Client, METRICS, VerificationError
+          from verify_sonar import HOST, METRICS
           root = Path('sonar-diagnostics')
           root.mkdir(exist_ok=True)
           scope = {'pullRequest': os.environ['SONAR_PR']} if os.environ.get('SONAR_PR') else {'branch': os.environ['SONAR_BRANCH']}
-          client = Client(os.environ['SONAR_TOKEN'])
-          for name, endpoint, query in [
-              ('measures', 'measures/component', {'component': 'SignalSafeSoftware_simulator-editor-react', 'metricKeys': ','.join(METRICS), **scope}),
-              ('scope', 'project_pull_requests/list' if 'pullRequest' in scope else 'project_branches/list', {'project': 'SignalSafeSoftware_simulator-editor-react'}),
-          ]:
+          default_scope = {'branch': os.environ['SONAR_DEFAULT_BRANCH']}
+          tokens = {'scanner': os.environ['SONAR_TOKEN']}
+          reader_present = bool(os.environ.get('SONAR_READ_TOKEN'))
+          print(json.dumps({'readerTokenAvailable': reader_present}))
+          if reader_present:
+              tokens['reader'] = os.environ['SONAR_READ_TOKEN']
+          def read(token, endpoint, query):
+              request = urllib.request.Request(HOST + '/api/' + endpoint + '?' + urllib.parse.urlencode(query), headers={'Authorization': 'Bearer ' + token})
               try:
-                  result = client.read(endpoint, query)
-              except VerificationError as error:
-                  result = {'state': 'unknown', 'reason': str(error)}
-              (root / (name + '.json')).write_text(json.dumps(result, indent=2) + '\n')
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      return json.load(response)
+              except urllib.error.HTTPError as error:
+                  classification = 'http-error'
+                  try:
+                      messages = json.load(error).get('errors', [])
+                      text = ' '.join(item.get('msg', '') for item in messages if isinstance(item, dict)).lower()
+                      if 'metric' in text and ('not found' in text or 'unknown' in text):
+                          classification = 'unknown-metric'
+                      elif 'component' in text and ('not found' in text or 'not exist' in text):
+                          classification = 'component-not-found'
+                  except (ValueError, AttributeError):
+                      pass
+                  return {'state': 'unknown', 'status': error.code, 'classification': classification}
+              except (urllib.error.URLError, TimeoutError, ValueError):
+                  return {'state': 'unknown', 'classification': 'unavailable-or-invalid'}
+          for token_name, token in tokens.items():
+              for name, endpoint, query in [
+                  ('scope', 'project_pull_requests/list' if 'pullRequest' in scope else 'project_branches/list', {'project': 'SignalSafeSoftware_simulator-editor-react'}),
+                  ('issues', 'issues/search', {'organization': 'signalsafesoftware', 'componentKeys': 'SignalSafeSoftware_simulator-editor-react', 'issueStatuses': 'OPEN,CONFIRMED,ACCEPTED', **scope}),
+                  *[(name + '-' + group, 'measures/component', {'component': 'SignalSafeSoftware_simulator-editor-react', 'metricKeys': ','.join(metric for metric in METRICS if ('sca_' in metric) == (group == 'sca')), **selection}) for name, selection in [('current', scope), ('default', default_scope)] for group in ['core', 'sca']],
+              ]:
+                  result = read(token, endpoint, query)
+                  (root / (token_name + '-' + name + '.json')).write_text(json.dumps(result, indent=2) + '\n')
           PY
       - name: Upload complete Sonar verification evidence
         if: always()

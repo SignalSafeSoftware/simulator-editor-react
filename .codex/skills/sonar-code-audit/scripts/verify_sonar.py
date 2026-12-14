@@ -201,7 +201,7 @@ def collect(client: Client, project: str, scope: dict[str, str], task_id: str,
     gate = client.read('qualitygates/project_status', {'analysisId': analysis}).get('projectStatus')
     if not isinstance(gate, dict) or not isinstance(gate.get('conditions'), list):
         raise VerificationError('Missing exact-analysis gate evidence')
-    issues = client.pages('issues/search', 'issues', {'componentKeys': project,
+    issues = client.pages('issues/search', 'issues', {'organization': 'signalsafesoftware', 'componentKeys': project,
                          'issueStatuses': 'OPEN,CONFIRMED,ACCEPTED', **scope})
     measures = client.read('measures/component', {'component': project,
                            'metricKeys': ','.join(METRICS), **scope})
