@@ -45,6 +45,10 @@ Install its declared React, Bootstrap and SignalSafe peer dependencies in your h
 
 Run `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test:coverage`, `npm run build` and `npm run smoke:package`. Typechecking includes tests. The package includes the applicable sibling skills in `.codex/skills`; see `AGENTS.md` for ownership and verification rules.
 
+Install both locked dependency graphs first with `npm ci --ignore-scripts` and `npm ci --ignore-scripts --prefix docs/examples/editor`. Coverage requires 100% statements, branches, functions and lines per eligible file across the runtime source, verification scripts, executable configuration and standalone example. The example tests exercise this checkout's editor source through the owning-module alias; its separate browser suite verifies the published package integration. Run the example build and `npm run test:browser` from `docs/examples/editor` as well.
+
+After scanning the exact checkout revision, CI verifies raw overall and new-code uncovered counts, all active code findings including Accepted records, hotspot review and overall/new dependency risks at every severity. Missing or mismatched analysis evidence fails verification. The `sonar-verification-<revision>` artifact records these checks independently of the quality-gate badge.
+
 Current local source versions, ownership and verification limits: [current-state summary](docs/current-state-summary.md).
 
 The optional `onJsonValidityChange` callback reports whether pending section JSON can be applied. Hosts can include invalid local JSON in their dirty-state guard even before a controlled value change is emitted. `onValidityChange` remains the aggregate save-validity callback, including required email sent timestamps. Routing remains host-owned.
