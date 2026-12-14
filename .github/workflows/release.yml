@@ -16,9 +16,11 @@ jobs:
           cache: npm
       - name: Audit all locked root and example dependencies
         run: |
-          npm audit --package-lock-only --ignore-scripts
-          npm audit --package-lock-only --ignore-scripts --prefix docs/examples/editor
+          npm audit --package-lock-only --ignore-scripts --include=dev --include=optional --include=peer --audit-level=info
+          npm audit --package-lock-only --ignore-scripts --include=dev --include=optional --include=peer --audit-level=info --prefix docs/examples/editor
       - run: npm ci --ignore-scripts
+      - name: Install locked example dependencies for owned preview coverage
+        run: npm ci --ignore-scripts --prefix docs/examples/editor
       - name: Check release tag
         run: node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; const pkg=JSON.parse(readFileSync("package.json","utf8")); assert.equal(process.env.GITHUB_REF,`refs/tags/v${pkg.version}`); assert.equal(pkg.publishConfig.access,"public");'
       - run: npm run typecheck

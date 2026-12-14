@@ -1,0 +1,14 @@
+{
+  "reports": [
+    "coverage/lcov.info",
+    "coverage/configuration.lcov",
+    "coverage/sonar-policy.xml"
+  ],
+  "nonExecutable": {
+    "src/editorTypes.ts": "Erased TypeScript interface and type-alias declarations for authoring components and preview contracts; there are no runtime exports or executable statements."
+  },
+  "testHarnesses": {
+    "scripts/smoke-package.mjs": "Existing packed-package test entrypoint asserting export completeness, isolated SSR and strict installed consumer types; it does not implement runtime or production build behavior.",
+    "docs/examples/editor/playwright.config.ts": "Existing browser test-runner configuration declaring the test directory and disposable loopback server; it is not part of the authored example application or its production build."
+  }
+}
