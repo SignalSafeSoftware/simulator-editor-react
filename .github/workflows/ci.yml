@@ -137,6 +137,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
+          import base64
           import os
           from pathlib import Path
           import sys
@@ -154,8 +155,9 @@ jobs:
           print(json.dumps({'readerTokenAvailable': reader_present}))
           if reader_present:
               tokens['reader'] = os.environ['SONAR_READ_TOKEN']
-          def read(token, endpoint, query):
-              request = urllib.request.Request(HOST + '/api/' + endpoint + '?' + urllib.parse.urlencode(query), headers={'Authorization': 'Bearer ' + token})
+          def read(token, auth_mode, endpoint, query):
+              authorization = 'Basic ' + base64.b64encode((token + ':').encode()).decode() if auth_mode == 'basic' else 'Bearer ' + token
+              request = urllib.request.Request(HOST + '/api/' + endpoint + '?' + urllib.parse.urlencode(query), headers={'Authorization': authorization})
               try:
                   with urllib.request.urlopen(request, timeout=30) as response:
                       return json.load(response)
@@ -179,8 +181,15 @@ jobs:
                   ('issues', 'issues/search', {'organization': 'signalsafesoftware', 'componentKeys': 'SignalSafeSoftware_simulator-editor-react', 'issueStatuses': 'OPEN,CONFIRMED,ACCEPTED', **scope}),
                   *[(name + '-' + group, 'measures/component', {'component': 'SignalSafeSoftware_simulator-editor-react', 'metricKeys': ','.join(metric for metric in METRICS if ('sca_' in metric) == (group == 'sca')), **selection}) for name, selection in [('current', scope), ('default', default_scope)] for group in ['core', 'sca']],
               ]:
-                  result = read(token, endpoint, query)
-                  (root / (token_name + '-' + name + '.json')).write_text(json.dumps(result, indent=2) + '\n')
+                  for auth_mode in ['basic', 'bearer']:
+                      result = read(token, auth_mode, endpoint, query)
+                      if isinstance(result.get('component'), dict):
+                          result = {'state': 'available', 'status': 200, 'measures': [{key: item[key] for key in ('metric', 'value', 'period', 'periods') if key in item} for item in result['component'].get('measures', [])]}
+                      elif 'issues' in result:
+                          result = {'state': 'available', 'status': 200, 'paging': result.get('paging'), 'issuesCount': len(result['issues'])}
+                      elif 'pullRequests' in result:
+                          result = {'state': 'available', 'status': 200, 'matchingScope': [{key: item.get(key) for key in ('key', 'analysisDate')} | {'revision': item.get('commit', {}).get('sha')} for item in result['pullRequests'] if item.get('key') == os.environ.get('SONAR_PR')]}
+                      (root / (token_name + '-' + auth_mode + '-' + name + '.json')).write_text(json.dumps(result, indent=2) + '\n')
           PY
       - name: Upload complete Sonar verification evidence
         if: always()
