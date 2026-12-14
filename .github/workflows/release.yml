@@ -1,7 +1,7 @@
 name: Release
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
 permissions:
   contents: read
 jobs:
@@ -10,9 +10,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - name: Install hash-pinned publication policy dependencies
+        working-directory: ${{ github.workspace }}
+        run: python -m pip install --require-hashes -r .codex/skills/sonar-code-audit/requirements.txt
+      - name: Enforce OIDC publication source policy
+        working-directory: ${{ github.workspace }}
+        run:
+          python .codex/skills/sonar-code-audit/scripts/verify_publishing.py --root . --policy .github/publishing-policy.json
+          --repository '${{ github.repository }}'
+      - name: Validate observed publisher configuration (snapshot only)
+        working-directory: ${{ github.workspace }}
+        run:
+          python .codex/skills/sonar-code-audit/scripts/verify_publishers.py --policy .github/publishing-policy.json
+          --inventory .github/trusted-publishers.json --repository '${{ github.repository }}' --configuration-only
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: "24"
           cache: npm
       - name: Audit all locked root and example dependencies
         run: |
@@ -42,8 +58,12 @@ jobs:
             docs
           retention-days: 7
   publish:
+    if: (success()) && needs.publishing-policy.result == 'success' && needs.publishing-inventory.result == 'success'
     timeout-minutes: 30
-    needs: verify
+    needs:
+      - verify
+      - publishing-policy
+      - publishing-inventory
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -55,9 +75,64 @@ jobs:
           name: release-package
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: "24"
           registry-url: https://registry.npmjs.org
       - name: Install npm with trusted publishing support
         run: npm install --global npm@11.21.2 --ignore-scripts
       - name: Publish verified package
         run: npm publish --access public --provenance --ignore-scripts
+
+  publishing-policy:
+    name: OIDC publishing source policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - name: Install hash-pinned publication policy dependencies
+        working-directory: ${{ github.workspace }}
+        run: python -m pip install --require-hashes -r .codex/skills/sonar-code-audit/requirements.txt
+      - name: Enforce OIDC publication source policy
+        working-directory: ${{ github.workspace }}
+        run:
+          python .codex/skills/sonar-code-audit/scripts/verify_publishing.py --root . --policy .github/publishing-policy.json
+          --repository '${{ github.repository }}'
+      - name: Validate observed publisher configuration (snapshot only)
+        working-directory: ${{ github.workspace }}
+        run:
+          python .codex/skills/sonar-code-audit/scripts/verify_publishers.py --policy .github/publishing-policy.json
+          --inventory .github/trusted-publishers.json --repository '${{ github.repository }}' --configuration-only
+  publishing-inventory:
+    name: Fresh reviewed publisher inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - name: Install hash-pinned publication policy dependencies
+        working-directory: ${{ github.workspace }}
+        run: python -m pip install --require-hashes -r .codex/skills/sonar-code-audit/requirements.txt
+      - name: Require fresh complete publisher inventory
+        working-directory: ${{ github.workspace }}
+        run:
+          python .codex/skills/sonar-code-audit/scripts/verify_publishers.py --policy .github/publishing-policy.json
+          --inventory .github/trusted-publishers.json --repository '${{ github.repository }}'
+    needs:
+      - publishing-policy
+    if: "!cancelled() && needs.publishing-policy.result == 'success' && ((true))"
