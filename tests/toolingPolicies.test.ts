@@ -169,16 +169,4 @@ describe("release and build configuration", () => {
     const config = await import("../docs/examples/editor/vite.config");
     expect(config.default).toEqual({ base: base ?? "/", build: { outDir: "dist" } });
   });
-
-  it("retains strict coverage and the direct owning-source alias", async () => {
-    const { default: config } = await import("../vitest.config");
-    expect(config.test?.coverage?.thresholds).toEqual({
-      perFile: true,
-      statements: 100,
-      branches: 100,
-      functions: 100,
-      lines: 100,
-    });
-    expect(config.resolve?.dedupe).toEqual(["react", "react-dom"]);
-  });
 });

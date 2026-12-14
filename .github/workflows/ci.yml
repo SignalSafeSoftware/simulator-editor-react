@@ -38,7 +38,7 @@ jobs:
           import path from 'node:path';
           const root = realpathSync(process.cwd());
           assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), process.env.GITHUB_SHA);
-          const reports = [["coverage/lcov.info", "."]];
+          const reports = [["coverage/lcov.info", "."], ["coverage/configuration.lcov", "."]];
           for (const [filename, workspace] of reports) {
             const original = readFileSync(filename, 'utf8').split('\n');
             let sources = 0;
@@ -64,6 +64,7 @@ jobs:
           name: coverage-${{ github.sha }}
           path: |
             coverage/lcov.info
+            coverage/configuration.lcov
             coverage/source-revision.txt
           if-no-files-found: error
           retention-days: 3
@@ -105,8 +106,16 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm ci --ignore-scripts --prefix docs/examples/editor
-      - name: Test complete Sonar verification decisions
-        run: python3 -m unittest discover -s .codex/skills/sonar-code-audit/scripts -p test_verify_sonar.py
+      - name: Require complete branch coverage for shared Sonar enforcement
+        env:
+          COVERAGE_FILE: ${{ runner.temp }}/sonar-policy.coverage
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/sonar-policy"
+          "$RUNNER_TEMP/sonar-policy/bin/python" -m pip install --require-hashes -r .codex/skills/sonar-code-audit/requirements.txt
+          "$RUNNER_TEMP/sonar-policy/bin/python" -m coverage run --rcfile=/dev/null --branch --source=.codex/skills/sonar-code-audit/scripts --omit='*/test_verify_sonar.py' -m unittest discover -s .codex/skills/sonar-code-audit/scripts -p test_verify_sonar.py
+          "$RUNNER_TEMP/sonar-policy/bin/python" -m coverage xml --rcfile=/dev/null -o coverage/sonar-policy.xml
+          "$RUNNER_TEMP/sonar-policy/bin/python" -m coverage report --rcfile=/dev/null --fail-under=100
       - name: Resolve exact scanner revision
         id: source
         run: echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -120,12 +129,13 @@ jobs:
         env:
           SONAR_PR: ${{ github.event.pull_request.number }}
           SONAR_BRANCH: ${{ github.ref_name }}
+          SONAR_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           SOURCE_REVISION: ${{ steps.source.outputs.revision }}
         run: |
           if [ -n "$SONAR_PR" ]; then
-            python3 .codex/skills/sonar-code-audit/scripts/verify_sonar.py --project SignalSafeSoftware_simulator-editor-react --pull-request "$SONAR_PR" --revision "$SOURCE_REVISION"
+            python3 .codex/skills/sonar-code-audit/scripts/verify_sonar.py --project SignalSafeSoftware_simulator-editor-react --pull-request "$SONAR_PR" --default-branch "$SONAR_DEFAULT_BRANCH" --revision "$SOURCE_REVISION"
           else
-            python3 .codex/skills/sonar-code-audit/scripts/verify_sonar.py --project SignalSafeSoftware_simulator-editor-react --branch "$SONAR_BRANCH" --revision "$SOURCE_REVISION"
+            python3 .codex/skills/sonar-code-audit/scripts/verify_sonar.py --project SignalSafeSoftware_simulator-editor-react --branch "$SONAR_BRANCH" --default-branch "$SONAR_DEFAULT_BRANCH" --revision "$SOURCE_REVISION"
           fi
       - name: Preserve safe Sonar diagnostics after verification failure
         if: failure() && steps.source.outcome == 'success'
@@ -199,6 +209,9 @@ jobs:
           path: |
             sonar-verification.json
             sonar-diagnostics/
+            coverage/lcov.info
+            coverage/configuration.lcov
+            coverage/sonar-policy.xml
             .scannerwork/report-task.txt
           include-hidden-files: true
           if-no-files-found: error

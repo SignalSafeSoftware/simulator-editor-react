@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import fnmatch
 from decimal import Decimal, InvalidOperation
 import json
 import os
@@ -14,13 +15,15 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from typing import Any
 
 HOST = 'https://sonarcloud.io'
 COVERAGE = ('lines_to_cover', 'uncovered_lines', 'conditions_to_cover', 'uncovered_conditions')
 METRICS = (*COVERAGE, *('new_' + key for key in COVERAGE), 'coverage', 'new_coverage',
            'security_hotspots', 'security_hotspots_reviewed', 'new_security_hotspots',
-           'new_security_hotspots_reviewed', 'sca_count_any_issue', 'new_sca_count_any_issue')
+           'new_security_hotspots_reviewed', 'security_hotspots_to_review_status',
+           'new_security_hotspots_to_review_status', 'sca_count_any_issue', 'new_sca_count_any_issue')
 
 
 class VerificationError(ValueError):
@@ -107,8 +110,10 @@ def policy_failures(values: dict[str, str], issues: list[dict[str, Any]],
         count = number(values.get(key), key)
         if count != count.to_integral_value():
             raise VerificationError('Invalid hotspot count')
-        if count and number(values.get(prefix + 'security_hotspots_reviewed'), prefix + 'security_hotspots_reviewed') != 100:
-            failures.append(prefix + 'security hotspots are not fully reviewed')
+        if count:
+            outstanding = number(values.get(prefix + 'security_hotspots_to_review_status'), prefix + 'security_hotspots_to_review_status')
+            if outstanding or number(values.get(prefix + 'security_hotspots_reviewed'), prefix + 'security_hotspots_reviewed') != 100:
+                failures.append(prefix + 'security hotspots are not fully reviewed')
     return failures
 
 
@@ -137,7 +142,7 @@ class Client:
         seen: set[str] = set()
         total = None
         for page in range(1, 101):
-            data = self.read(endpoint, {**query, 'ps': '500', 'p': str(page)})
+            data = self.read(endpoint, {**({'organization': 'signalsafesoftware'} if endpoint == 'issues/search' else {}), **query, 'ps': '500', 'p': str(page)})
             batch, paging = data.get(field), data.get('paging')
             if not isinstance(batch, list) or not all(isinstance(item, dict) for item in batch):
                 raise VerificationError('Invalid inventory page')
@@ -158,7 +163,126 @@ class Client:
         raise VerificationError('Inventory exceeds supported pagination; review required')
 
 
-def report_task(path: Path, project: str, scope: dict[str, str]) -> dict[str, str]:
+def repository_path(root: Path, value: str) -> str:
+    path = Path(value)
+    resolved = path.resolve() if path.is_absolute() else (root / path).resolve()
+    try:
+        return resolved.relative_to(root.resolve()).as_posix()
+    except ValueError:
+        raise VerificationError('Coverage path is outside the checkout') from None
+
+
+def lcov_files(path: Path, root: Path) -> dict[str, int]:
+    files: dict[str, int] = {}
+    current = None
+    for line in path.read_text().splitlines():
+        if line.startswith('SF:'):
+            current = repository_path(root, line[3:])
+            files.setdefault(current, 0)
+        elif line.startswith(('DA:', 'BRDA:', 'FNDA:')):
+            if current is None:
+                raise VerificationError('LCOV counters precede the source identity')
+            files[current] += 1
+            values = line.split(':', 1)[1].split(',')
+            value = values[1] if line.startswith('DA:') else values[0] if line.startswith('FNDA:') else values[-1]
+            if value == '-' or number(value, 'LCOV execution count') == 0:
+                raise VerificationError('Native LCOV contains an uncovered line, function or condition')
+    if not files:
+        raise VerificationError('LCOV report contains no source records')
+    return files
+
+
+def cobertura_files(path: Path, root: Path) -> dict[str, int]:
+    tree = ET.parse(path)
+    files: dict[str, int] = {}
+    for item in tree.findall('.//class'):
+        filename = item.get('filename')
+        if not filename:
+            raise VerificationError('Cobertura class has no filename')
+        candidates = [filename] + [str(Path(source.text) / filename) for source in tree.findall('.//sources/source') if source.text]
+        matches = {repository_path(root, name) for name in candidates if (root / name).is_file()}
+        if len(matches) != 1:
+            raise VerificationError('Cobertura source path is absent or ambiguous')
+        files[next(iter(matches))] = len(item.findall('./lines/line'))
+        for line in item.findall('./lines/line'):
+            if number(line.get('hits'), 'Cobertura line hits') == 0:
+                raise VerificationError('Native Cobertura contains uncovered lines')
+            if line.get('branch') == 'true':
+                match = re.fullmatch(r'[0-9.]+% \((\d+)/(\d+)\)', line.get('condition-coverage', ''))
+                if not match or match[1] != match[2]:
+                    raise VerificationError('Native Cobertura contains uncovered or unknown conditions')
+    if not files:
+        raise VerificationError('Cobertura report contains no source records')
+    return files
+
+
+def is_test_or_declaration(path: str) -> bool:
+    name = Path(path).name
+    return (any(part in {'tests', 'test', '__tests__'} for part in Path(path).parts)
+            or name.startswith('test_') or name.endswith(('_test.py', '.d.ts', '.d.mts', '.d.cts'))
+            or '.test.' in name or '.spec.' in name)
+
+
+def coverage_inventory(root: Path, policy_path: Path) -> dict[str, Any]:
+    policy = json.loads(policy_path.read_text())
+    if not isinstance(policy, dict) or not isinstance(policy.get('reports'), list) or not policy['reports']:
+        raise VerificationError('Coverage policy must name the real native reports')
+    exceptions = policy.get('nonExecutable', {})
+    harnesses = policy.get('testHarnesses', {})
+    if not isinstance(exceptions, dict) or not all(isinstance(key, str) and isinstance(value, str) and len(value.strip()) >= 20 for key, value in exceptions.items()):
+        raise VerificationError('Non-eligible files require exact paths and substantive reasons')
+    if not isinstance(harnesses, dict) or not all(isinstance(key, str) and isinstance(value, str) and len(value.strip()) >= 20 for key, value in harnesses.items()):
+        raise VerificationError('Test harnesses require exact paths and substantive ownership reasons')
+    tracked = subprocess.check_output(['git', '-C', str(root), 'ls-files', '-z'], text=True).split('\0')
+    executable = {name for name in tracked if name and Path(name).suffix in {'.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts', '.py'}
+                  and not is_test_or_declaration(name)
+                  and (not name.startswith('.codex/') or name.startswith('.codex/skills/sonar-code-audit/scripts/'))}
+    if not (set(exceptions) | set(harnesses)) <= executable or set(exceptions) & set(harnesses):
+        raise VerificationError('Coverage exceptions contain stale or non-executable paths')
+    eligible = executable - set(exceptions) - set(harnesses)
+    reported: dict[str, int] = {}
+    for report in policy['reports']:
+        if not isinstance(report, str):
+            raise VerificationError('Invalid coverage report path')
+        path = root / repository_path(root, report)
+        reported.update(cobertura_files(path, root) if path.suffix == '.xml' else lcov_files(path, root))
+    missing = sorted(eligible - set(reported))
+    if missing:
+        raise VerificationError('Eligible tracked files absent from native coverage: ' + ', '.join(missing))
+    empty = sorted(name for name in eligible if not reported[name])
+    if empty:
+        raise VerificationError('Eligible executable files have empty native coverage records: ' + ', '.join(empty))
+    properties = {}
+    for line in (root / 'sonar-project.properties').read_text().splitlines():
+        if '=' in line and not line.lstrip().startswith('#'):
+            key, value = line.split('=', 1)
+            properties[key.strip()] = [part.strip() for part in value.split(',') if part.strip()]
+    sources = properties.get('sonar.sources', [])
+    excluded = properties.get('sonar.exclusions', []) + properties.get('sonar.coverage.exclusions', []) + properties.get('sonar.test.inclusions', [])
+    tests = properties.get('sonar.tests', [])
+    test_inclusions = properties.get('sonar.test.inclusions', [])
+    test_exclusions = properties.get('sonar.test.exclusions', [])
+
+    def within(name: str, roots: list[str]) -> bool:
+        return any(root == '.' or name == root or name.startswith(root.rstrip('/') + '/') for root in roots)
+
+    def classified_test(name: str) -> bool:
+        return (within(name, tests)
+                and (not test_inclusions or any(fnmatch.fnmatchcase(name, pattern) for pattern in test_inclusions))
+                and not any(fnmatch.fnmatchcase(name, pattern) for pattern in test_exclusions))
+
+    for name in harnesses:
+        if not classified_test(name):
+            raise VerificationError('Declared test harness is not classified as a Sonar test input')
+    omitted = [name for name in sorted(eligible) if not within(name, sources)
+               or any(fnmatch.fnmatchcase(name, pattern) for pattern in excluded)
+               or classified_test(name)]
+    if omitted:
+        raise VerificationError('Eligible files omitted from Sonar source/coverage ownership: ' + ', '.join(omitted))
+    return {'eligibleFiles': sorted(eligible), 'reportedFiles': sorted(reported), 'nonExecutable': exceptions, 'testHarnesses': harnesses, 'reports': policy['reports']}
+
+
+def report_task(path: Path, project: str, scope: dict[str, str], default_branch: str | None = None) -> dict[str, str]:
     fields = dict(line.split('=', 1) for line in path.read_text().splitlines() if '=' in line)
     if fields.get('serverUrl', '').rstrip('/') != HOST or fields.get('projectKey') != project:
         raise VerificationError('Scanner task server/project mismatch')
@@ -171,6 +295,8 @@ def report_task(path: Path, project: str, scope: dict[str, str]) -> dict[str, st
         raise VerificationError('Scanner dashboard scope mismatch')
     for key, value in scope.items():
         if query.get(key) != [value]:
+            if key == 'branch' and value == default_branch and 'branch' not in query and 'pullRequest' not in query:
+                continue  # collect() independently verifies isMain and the actual commit.
             raise VerificationError('Scanner branch/pull-request scope mismatch')
     return fields
 
@@ -190,8 +316,10 @@ def revision_evidence(client: Client, project: str, scope: dict[str, str], revis
 
 
 def collect(client: Client, project: str, scope: dict[str, str], task_id: str,
-            revision: str) -> dict[str, Any]:
+            revision: str, default_branch: str | None = None) -> dict[str, Any]:
     before = revision_evidence(client, project, scope, revision)
+    if scope.get('branch') == default_branch and before.get('isMain') is not True:
+        raise VerificationError('Git default branch is not the Sonar main branch')
     task = client.read('ce/task', {'id': task_id}).get('task')
     if not isinstance(task, dict) or task.get('status') != 'SUCCESS' or task.get('componentKey') != project:
         raise VerificationError('Scanner task is not a successful analysis for this project')
@@ -201,7 +329,7 @@ def collect(client: Client, project: str, scope: dict[str, str], task_id: str,
     gate = client.read('qualitygates/project_status', {'analysisId': analysis}).get('projectStatus')
     if not isinstance(gate, dict) or not isinstance(gate.get('conditions'), list):
         raise VerificationError('Missing exact-analysis gate evidence')
-    issues = client.pages('issues/search', 'issues', {'organization': 'signalsafesoftware', 'componentKeys': project,
+    issues = client.pages('issues/search', 'issues', {'componentKeys': project,
                          'issueStatuses': 'OPEN,CONFIRMED,ACCEPTED', **scope})
     measures = client.read('measures/component', {'component': project,
                            'metricKeys': ','.join(METRICS), **scope})
@@ -229,6 +357,8 @@ def main() -> int:
     selection.add_argument('--branch')
     selection.add_argument('--pull-request')
     parser.add_argument('--revision', required=True)
+    parser.add_argument('--default-branch', required=True)
+    parser.add_argument('--coverage-policy', type=Path, default=Path('sonar-coverage.json'))
     parser.add_argument('--task-file', type=Path, default=Path('.scannerwork/report-task.txt'))
     parser.add_argument('--output', type=Path, default=Path('sonar-verification.json'))
     args = parser.parse_args()
@@ -238,13 +368,15 @@ def main() -> int:
         actual = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
         if actual != args.revision:
             raise VerificationError('Verification revision differs from checkout; pass that revision to the scanner too')
+        inventory = coverage_inventory(Path.cwd(), args.coverage_policy)
         token = os.environ.get('SONAR_TOKEN')
         if not token:
             raise VerificationError('SONAR_TOKEN is unavailable; analysis evidence is unknown')
         scope = {'pullRequest': args.pull_request} if args.pull_request else {'branch': args.branch}
-        task = report_task(args.task_file, args.project, scope)
-        result = collect(Client(token), args.project, scope, task['ceTaskId'], args.revision)
-    except (VerificationError, OSError) as error:
+        task = report_task(args.task_file, args.project, scope, args.default_branch)
+        result = collect(Client(token), args.project, scope, task['ceTaskId'], args.revision, args.default_branch)
+        result['coverageInventory'] = inventory
+    except (VerificationError, OSError, json.JSONDecodeError, ET.ParseError) as error:
         # Only controlled exception text is reported. Never serialize request headers,
         # tokens, server bodies or uncontrolled network/OS error messages.
         message = str(error) if isinstance(error, VerificationError) else type(error).__name__

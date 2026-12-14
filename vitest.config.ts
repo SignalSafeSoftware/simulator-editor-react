@@ -25,7 +25,6 @@ export default defineConfig({
         "scripts/check-release.mjs",
         "docs/examples/editor/src/**/*.{ts,tsx}",
         "docs/examples/editor/vite.config.ts",
-        "vitest.config.ts",
       ],
       reporter: ["text", "json-summary", "lcov"],
     },

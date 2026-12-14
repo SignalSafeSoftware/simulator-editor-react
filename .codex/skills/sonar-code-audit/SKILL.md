@@ -30,6 +30,8 @@ Use meaningful normal, boundary and failure tests at the behavior's owning layer
 
 Enforce the standard in the actual local test/coverage commands and required CI after the configured Sonar scan. CI must inspect uncovered counts, active issue inventories including Accepted, hotspot review and overall/new dependency-risk counts at all severities, fail on unknown or incomplete evidence, and verify analyzed identity/scope. A small-change coverage grace, new-code-only gate, high-only advisory filter or instructions without executable CI enforcement cannot satisfy this policy. Preserve independent advisory checks and supported runtime/peer/consumer matrices.
 
+For executable integration details, read [CI enforcement](references/ci-enforcement.md). Use and test the shared verifier; include its own authored implementation in native coverage and Sonar ownership rather than introducing an omitted-language exception.
+
 ## Establish trustworthy analysis
 
 Record repository, project key, branch/PR, commit, analysis identifier/time and new-code definition. Inspect both the PR and default branch. Final evidence must match the revision being completed; identify any documented unchanged-input equivalence instead of presenting stale analysis as current.
