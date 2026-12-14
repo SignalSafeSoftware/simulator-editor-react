@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "repository": "SignalSafeSoftware/simulator-editor-react",
+  "publishers": [
+    {
+      "registry": "npm",
+      "package": "@signalsafe/simulator-editor-react",
+      "owner": "SignalSafeSoftware",
+      "repository": "simulator-editor-react",
+      "workflow": "release.yml",
+      "environment": null,
+      "permissions": ["createPackage", "createStagedPackage"]
+    }
+  ],
+  "workflowPolicy": {
+    "sourceGateJob": "publishing-policy",
+    "inventoryGateJob": "publishing-inventory",
+    "workflows": ["release.yml"],
+    "publishers": [
+      {
+        "registry": "npm",
+        "package": "@signalsafe/simulator-editor-react",
+        "manifest": "package.json",
+        "workflow": "release.yml",
+        "job": "publish"
+      }
+    ],
+    "completionJobs": {
+      "ci.yml": ["package-checks"],
+      "release.yml": ["verify"]
+    },
+    "nonPublishingOidcJobs": {}
+  }
+}
