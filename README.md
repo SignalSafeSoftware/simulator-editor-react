@@ -5,11 +5,11 @@
 [![npm downloads per month](https://img.shields.io/npm/dm/@signalsafe/simulator-editor-react?label=downloads%2Fmonth)](https://www.npmjs.com/package/@signalsafe/simulator-editor-react)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/SignalSafeSoftware/simulator-editor-react/blob/main/LICENSE)
 
-Unpublished 0.1.5 peer candidate: Qualify React 18.3.1 and 19.3.1 with normal strict dependency resolution, owner types/builds and complete unchanged coverage gates. Shared runtime screens and theme output remain unchanged. Local review uses explicit sealed upstream archives; no publication, host repin or deployment is implied. Release-order lock generation follows upstream publication.
+Prepared 0.1.6 release: integrate host-owned Page selection through the existing collection workspace. React 18.3.1 and 19.3.1 remain the supported peer cohort. Development uses registry simulator-react 0.22.4; the preview example uses published simulator-device 0.22.3. Normal registry locks replace the temporary review artifacts. Publication, host adoption and deployment remain separate checks.
 
 [Repository](https://github.com/SignalSafeSoftware/simulator-editor-react) · [Live editor example](https://signalsafesoftware.github.io/simulator-editor-react/) · [Package links and examples](docs/links.md)
 
-Previous recorded release source: **0.1.3**. See [current summary](docs/current-state-summary.md), [changelog](CHANGELOG.md) and [November 22 release verification](docs/release-2026-11-22.md). Publication status and installed host versions are tracked separately.
+The previous published baseline is **0.1.5**. See [current summary](docs/current-state-summary.md), [changelog](CHANGELOG.md) and [November 22 release verification](docs/release-2026-11-22.md). Publication status and installed host versions are tracked separately.
 
 Controlled React authoring for simulator content. This package contains the existing conversation, message, contact, email, phone, browser, Home and starting-screen editors extracted from DeliveryPlus.
 
@@ -106,3 +106,12 @@ Run `npm ci --ignore-scripts` from a fresh checkout. [Development dependencies](
 ### Workspace tabs
 
 The preview tab is labeled **Preview**. Supply the optional `properties` React node to show **Properties, Preview, JSON** in one tab row. Hosts own metadata fields and persistence. Optional `view` and `onViewChange` props integrate host routes without remounting the preview or losing JSON drafts. Invalid JSON blocks leaving JSON until corrected.
+
+## Host-owned collection integration
+
+`sectionCollectionExtras` adds genuine host controls alongside the selected
+collection, and `sectionExtras` adds them to its properties panel.
+`onAddCollection` replaces the selected section's Add action, for example to
+choose existing Pages from a host catalog. The host owns that catalog and saved
+selection; the editor keeps its existing collection layout and disabled states.
+Omitting these optional props preserves normal inline collection creation.

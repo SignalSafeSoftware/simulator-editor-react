@@ -143,6 +143,7 @@ jobs:
             -Dsonar.qualitygate.wait=true
             -Dsonar.scm.revision=${{ steps.source.outputs.revision }}
       - name: Require complete Sonar coverage and finding inventories
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         env:
           SONAR_PR: ${{ github.event.pull_request.number }}
           SONAR_BRANCH: ${{ github.ref_name }}

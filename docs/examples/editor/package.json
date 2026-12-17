@@ -1,38 +1,38 @@
 {
-  "name": "simulator-editor-example",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host 127.0.0.1",
-    "test:browser": "playwright test"
-  },
-  "dependencies": {
-    "@signalsafe/simulator-core": "0.7.4",
-    "@signalsafe/simulator-device": "0.22.2",
-    "@signalsafe/simulator-editor-react": "0.1.5",
-    "@signalsafe/simulator-react": "0.22.2",
-    "@signalsafe/simulator-theme-bootstrap": "0.13.7",
-    "@signalsafe/tree-spec-editor-theme-bootstrap": "0.3.21",
-    "bootstrap": "5.3.9",
-    "bootstrap-icons": "1.13.2",
-    "react": "18.3.1",
-    "react-dom": "18.3.1"
-  },
-  "devDependencies": {
-    "@playwright/test": "1.66.0",
-    "@types/node": "26.6.12",
-    "@types/react": "18.3.0",
-    "@types/react-dom": "18.3.0",
-    "typescript": "7.0.2",
-    "vite": "8.4.2"
-  },
-  "overrides": {
-    "@signalsafe/simulator-core": "$@signalsafe/simulator-core",
-    "@signalsafe/simulator-react": "$@signalsafe/simulator-react",
-    "@signalsafe/simulator-editor-react": "$@signalsafe/simulator-editor-react",
-    "@signalsafe/simulator-device": "$@signalsafe/simulator-device",
-    "@signalsafe/simulator-theme-bootstrap": "$@signalsafe/simulator-theme-bootstrap"
-  }
+    "name": "simulator-editor-example",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite --host 127.0.0.1",
+        "build": "tsc --noEmit && vite build",
+        "preview": "vite preview --host 127.0.0.1",
+        "test:browser": "playwright test"
+    },
+    "dependencies": {
+        "@signalsafe/simulator-core": "0.7.4",
+        "@signalsafe/simulator-device": "0.22.3",
+        "@signalsafe/simulator-editor-react": "0.1.5",
+        "@signalsafe/simulator-react": "0.22.4",
+        "@signalsafe/simulator-theme-bootstrap": "0.13.7",
+        "@signalsafe/tree-spec-editor-theme-bootstrap": "0.3.21",
+        "bootstrap": "5.3.9",
+        "bootstrap-icons": "1.13.2",
+        "react": "18.3.1",
+        "react-dom": "18.3.1"
+    },
+    "devDependencies": {
+        "@playwright/test": "1.66.0",
+        "@types/node": "26.6.12",
+        "@types/react": "^18.3.33",
+        "@types/react-dom": "^18.3.7",
+        "typescript": "7.0.2",
+        "vite": "^8.4.4"
+    },
+    "overrides": {
+        "@signalsafe/simulator-core": "$@signalsafe/simulator-core",
+        "@signalsafe/simulator-device": "$@signalsafe/simulator-device",
+        "@signalsafe/simulator-editor-react": "$@signalsafe/simulator-editor-react",
+        "@signalsafe/simulator-react": "$@signalsafe/simulator-react",
+        "@signalsafe/simulator-theme-bootstrap": "$@signalsafe/simulator-theme-bootstrap"
+    }
 }
