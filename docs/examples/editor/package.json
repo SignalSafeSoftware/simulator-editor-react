@@ -11,7 +11,7 @@
     "dependencies": {
         "@signalsafe/simulator-core": "0.7.4",
         "@signalsafe/simulator-device": "0.22.3",
-        "@signalsafe/simulator-editor-react": "0.1.5",
+        "@signalsafe/simulator-editor-react": "0.1.6",
         "@signalsafe/simulator-react": "0.22.4",
         "@signalsafe/simulator-theme-bootstrap": "0.13.7",
         "@signalsafe/tree-spec-editor-theme-bootstrap": "0.3.21",

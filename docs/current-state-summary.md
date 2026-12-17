@@ -1,14 +1,14 @@
 # Current package state: 0.1.6
 
-The manifest declares the prepared `0.1.6` release. Registry publication,
-installed host adoption and GitHub Pages deployment are separate verification
-steps; no completed publication is claimed by this source update.
+Release `0.1.6` is published through trusted GitHub Actions OIDC provenance.
+The served registry archive matches the reviewed candidate across all 186 owned
+distribution files. Release source: `52264dfc2f816aecac8ddf6abf03a071d7f8d2ae`;
+[release workflow](https://github.com/SignalSafeSoftware/simulator-editor-react/actions/runs/49946239814).
 
-Development uses published simulator-react 0.22.4, with a matching minimum peer
-range. The preview example uses published simulator-device 0.22.3 and retains
-published editor 0.1.5 until this candidate publishes. Root npm and nested npm
-locks are generated normally from registry packages. Candidate qualification is
-separate from that example baseline. See the [release changefile](changes/0.1.6.md).
+The example now installs published editor 0.1.6, React 0.22.4, device 0.22.3,
+core 0.7.4 and theme 0.13.7 with a normal registry npm lock. GitHub Pages deployment
+and application-host adoption remain separate actions. See the
+[release changefile](changes/0.1.6.md).
 
 - Add optional section collection/property extension slots and host-owned Add callbacks for selecting existing Pages from a host catalog.
 - Preserve inline collection creation when extensions are omitted and keep disabled/invalid-JSON states authoritative.
