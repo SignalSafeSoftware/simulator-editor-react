@@ -1,3 +1,33 @@
+# Current package state: 0.1.6
+
+The manifest declares the prepared `0.1.6` release. Registry publication,
+installed host adoption and GitHub Pages deployment are separate verification
+steps; no completed publication is claimed by this source update.
+
+Development uses published simulator-react 0.22.4, with a matching minimum peer
+range. The preview example uses published simulator-device 0.22.3 and retains
+published editor 0.1.5 until this candidate publishes. Root npm and nested npm
+locks are generated normally from registry packages. Candidate qualification is
+separate from that example baseline. See the [release changefile](changes/0.1.6.md).
+
+- Add optional section collection/property extension slots and host-owned Add callbacks for selecting existing Pages from a host catalog.
+- Preserve inline collection creation when extensions are omitted and keep disabled/invalid-JSON states authoritative.
+- Keep Page persistence, catalog authorization and preview composition with the host.
+
+
+The complete editor and simulator behavior is owned in these packages. Hosts keep
+transport, authentication, content retention and persistence. Existing active tests
+and retained content are not rewritten by these presentation changes.
+
+See the package README for integration and the owning test/build commands in
+`package.json`. The coordinated release report records the exact local checks,
+packed artifact identities and any remaining publishing or coverage gaps.
+
+## Earlier state and release evidence
+
+The following dated source records are historical; current versions come from the
+manifest and current availability comes from the registry/release workflows.
+
 # Current npm release: @signalsafe/simulator-editor-react 0.1.4
 
 The trusted-publishing migration prepares patch `0.1.4` under immutable

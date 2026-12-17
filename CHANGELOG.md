@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.6 — Prepared 2026-12-16
+
+- Use published simulator-react 0.22.4 for development and simulator-device 0.22.3 for the preview example, with normal registry dependency locks and preserved security overrides.
+
+- Add optional section collection/property extension slots and host-owned Add callbacks for selecting existing Pages from a host catalog.
+- Preserve inline collection creation when extensions are omitted and keep disabled/invalid-JSON states authoritative.
+- Keep Page persistence, catalog authorization and preview composition with the host.
+
+
 ## 0.1.5 — unpublished peer candidate (2026-11-29)
 
 Qualify React 18.3.1 and 19.3.1 with normal strict dependency resolution, owner types/builds and complete unchanged coverage gates. Shared runtime screens and theme output remain unchanged.
