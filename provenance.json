@@ -1,20 +1,44 @@
 {
-  "source_commit": "fc9c821ca0f344e4e077bac8dd25adc8b614fa08",
+  "candidate_only": false,
+  "source_commit": "d8bfc1f9eab115da0c7c89903444499b71d8888e",
+  "source_commit_pending": false,
+  "source_base_commit": "52264dfc2f816aecac8ddf6abf03a071d7f8d2ae",
+  "package_source_commit": "52264dfc2f816aecac8ddf6abf03a071d7f8d2ae",
   "public_registry_versions": {
-    "core": "0.7.3",
-    "react": "0.22.0",
-    "device": "0.22.0",
-    "theme": "0.13.5",
-    "editor": "0.1.2",
-    "tree_spec": "0.4.5",
-    "editor_theme": "0.3.8"
+    "simulator-core": "0.7.4",
+    "simulator-react": "0.22.4",
+    "simulator-device": "0.22.3",
+    "simulator-theme-bootstrap": "0.13.7",
+    "simulator-editor-react": "0.1.6"
   },
   "data": "synthetic examples only",
   "checks": {
     "browser_tests": 5,
-    "package_tests": 202,
+    "package_tests": 248,
     "source_coverage": "100% statements, branches, functions, lines",
-    "hosted_example": "https://github.com/SignalSafeSoftware/simulator-editor-react/actions/runs/43803173993"
+    "example_audit_vulnerabilities": 0
   },
-  "archive_receipt": "6cf963a7da8c479d0127c2e73ae61e86ef380afa365355019ae5dc3b6856664f"
+  "archive_receipt": "e74b12bf00bc513ec9f968676c552016c017d31f0ed37311ac008dd309b3b1ec",
+  "registry_dist_files_verified": 186,
+  "source_worktree_files": {
+    "CHANGELOG.md": "9e120ad98428f1129484c6ac676e5df7641b682cdd0202065cb24e07e9ffa18c",
+    "README.md": "c0c83993cec2d73510e429227da7440fea0b90a085a17b51d4c015c074c478a9",
+    "docs/changes/0.1.6.md": "e058cab54aea34ecb9a2183a9dc14958346d339caa9b8b4f42f2ffa76cd862cb",
+    "docs/current-state-summary.md": "f56156c101d0f04fc65831aa6ac7e564f478d434a47cb3b0479a5f160b70f616",
+    "docs/examples/editor/README.md": "14cae919721b79bf3f4349b67045376651154888df5ed6bfb690e5a54edec22c",
+    "docs/examples/editor/package-lock.json": "9a2a0de5700b85dc8d9e14fd56a173ce50b7d7b216c74ebbbc456c29236590c9",
+    "docs/examples/editor/package.json": "d01abf6dcf1282135a1b3a56f99e71117ea174ec6322ef5c25fcb36f30ca5208",
+    "docs/examples/editor/playwright.config.ts": "c42ce429cc74c8c60d4a82ebd56d8ce9bb94a9a90c9af010382d95bff2acd9c8",
+    "docs/examples/editor/tests/editor.spec.ts": "c4cc2aeb465afc7ac5827cb6b3d5e2fe657b2713f2b111bb13a36214227d33de"
+  },
+  "static_files": {
+    ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "assets/bootstrap-icons-BHUGvtHM.woff": "24929e8a44da027588f833d4e82240ee734bd65bf962b08b0545af58a9ce80fa",
+    "assets/bootstrap-icons-DJdhg9lH.woff2": "2b7689746f87e0beeae25338bc021dd2515c2f6f003f3d3d064d878d380b2150",
+    "assets/index-CIoDMKh5.js": "928cd421448c2aeb1676691293c63edd16d35b7f3c051fb0ed389c3305219db8",
+    "assets/index-uFdmoIJb.css": "d67274e812ae99264c3c1e349450205db5f2865c343e6c957bc47e0423f24a63",
+    "index.html": "0f79bbc58f64384171d74aa1023895a2234f86842b6729110658ea37e2562a8b"
+  },
+  "deployment": "existing gh-pages branch",
+  "source_pull_request": "https://github.com/SignalSafeSoftware/simulator-editor-react/pull/46"
 }
