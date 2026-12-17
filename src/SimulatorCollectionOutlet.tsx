@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 export interface CollectionLayout {
     target: HTMLElement;
     disabled?: boolean;
-    onAdd?: (() => void) | undefined;
+    onAdd?: () => void;
     activeGroup?: string;
     selectGroup: (group: string) => void;
 }
