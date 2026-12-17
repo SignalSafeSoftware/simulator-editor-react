@@ -14,12 +14,15 @@ For automated browser checks, install Chromium with "npx playwright install chro
 
 This host example controls section state and projects it into a shared simulator preview. It includes synthetic conversations, email, contacts, call history and a sandbox browser page. Nothing is saved, sent or synchronized with a server. Reset restores the fixture; Download exports the editor section data, not a host-specific published simulator envelope.
 
-The prepared registry cohort uses editor 0.1.5 as the prepublication self baseline,
-core 0.7.4, React 0.22.4, device 0.22.3 and theme 0.13.7. The normal npm lock records the served registry artifacts and their integrity. The
-candidate editor 0.1.6 is qualified separately through its exact packed archive;
-after publication the example self pin and lock move to 0.1.6 before deployment.
-The host supplies the editable simulator-name Properties slot; Properties,
-Preview and JSON share one tab row and retain state across switches.
+The example installs published editor 0.1.6, core 0.7.4, React 0.22.4, device
+0.22.3 and theme 0.13.7. The normal npm lock records registry artifacts and their
+integrity. The host supplies the editable simulator-name Properties slot;
+Properties, Preview and JSON share one tab row and retain state across switches.
+
+To verify the production build at its GitHub Pages path, run
+`PAGES_BASE=/simulator-editor-react/ npm run test:browser`. The browser suite
+builds and previews the static output, and each test navigates relative to that
+configured base path.
 
 The editor accepts a renderPreview slot. The example's adapter owns projection and session state; screens, contact cards and shared styling remain package-owned. A real host must supply persistence, authorization and the rest of its integrations.
 
