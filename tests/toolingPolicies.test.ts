@@ -169,6 +169,9 @@ describe("release and build configuration", () => {
     it.each([undefined, "/editor/"])("uses the configured Pages base %s", async (base) => {
         vi.stubEnv("PAGES_BASE", base);
         const config = await import("../docs/examples/editor/vite.config");
-        expect(config.default).toEqual({ base: base ?? "/", build: { outDir: "dist" } });
+        expect(config.default).toMatchObject({
+            base: base ?? "/",
+            build: { outDir: "dist", rolldownOptions: { output: { strictExecutionOrder: true } } },
+        });
     });
 });
