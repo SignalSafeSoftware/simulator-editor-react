@@ -113,7 +113,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: coverage-${{ github.sha }}
-          path: coverage
+          path: ${{ runner.temp }}/verified-artifact-1
+          skip-decompress: true
+      - name: Extract verified artifact into coverage
+        run: python3 -m zipfile -e "$RUNNER_TEMP/verified-artifact-1/"* coverage
       - name: Verify exact source revision and coverage reports
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
